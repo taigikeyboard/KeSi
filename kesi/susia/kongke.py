@@ -20,6 +20,9 @@ TIAUHO_TIAUHU_PIO = {
     '9': '\u0306',
 }
 
+# 調符 → 數字
+TIAUHU_TIAUHO_PIO = {v: k for k, v in TIAUHO_TIAUHU_PIO.items() if v}
+
 
 def khuann_tuasiosia(bun):
     latin = bun.replace('ⁿ', '')
@@ -102,3 +105,53 @@ def thiah_siannun(無調號音標):
 
 class SuSiaTshoNgoo(ValueError):
     pass
+
+
+def tsuan_ascii(text: str) -> str:
+    """
+    將 POJ 特殊字元轉換為 ASCII
+
+    ⁿ → nn
+    o͘ → oo
+    """
+    return text.replace('o͘', 'oo').replace('O͘', 'OO').replace('ⁿ', 'nn')
+
+
+def tsuan_sooji_tiau(lomaji: str, ascii: bool = False) -> str:
+    """
+    將調符轉換為數字聲調
+
+    例如：hó-bô → ho2-bo5
+
+    Args:
+        lomaji: 羅馬字
+        ascii: 是否轉換為 ASCII（ⁿ→nn, o͘→oo）
+    """
+    if not lomaji:
+        return lomaji
+
+    # 處理輕聲符號 --
+    if '--' in lomaji:
+        parts = lomaji.split('--')
+        return '--'.join(tsuan_sooji_tiau(p, ascii) for p in parts)
+
+    # 以連字符分割處理每個音節
+    syllables = lomaji.split('-')
+    result = []
+
+    for syllable in syllables:
+        if not syllable:
+            result.append('')
+            continue
+        siannun, tiau = theh_sianntiau(syllable)
+        if tiau in TIAUHU_TIAUHO_PIO:
+            result.append(siannun + TIAUHU_TIAUHO_PIO[tiau])
+        else:
+            result.append(siannun)  # 第1、4聲沒有調符
+
+    text = '-'.join(result)
+
+    if ascii:
+        text = tsuan_ascii(text)
+
+    return text
